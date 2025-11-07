@@ -1,0 +1,14 @@
+# 开发环境配置
+[database]
+url = "postgresql://postgres:admin123456@127.0.0.1:5432/axum_dev"
+max_connections = 5
+min_connections = 1
+log_queries = true
+
+[server]
+host = "0.0.0.0"  # Docker 容器内需要监听所有接口
+port = 3000
+
+[logging]
+level = "debug"
+format = "pretty"  # json or pretty
