@@ -18,14 +18,14 @@ pub fn create_routes(db: DatabaseConnection) -> Router {
         .route("/:id/change-password", post(handlers::change_password));
 
     // 登录
-    let login_route = Router::new().route("/login", post(handlers::login));
-    let logout_route = Router::new().route("/logout", post(handlers::logout));
+    let login_route = Router::new()
+        .route("/login", post(handlers::login))
+        .route("/logout", post(handlers::logout));
 
     // API 路由
     let api_routes = Router::new()
         .nest("/users", user_routes)
-        .nest("/login", login_route)
-        .nest("/logout", logout_route)
+        .nest("/auth", login_route)
         .with_state(db);
 
     // 主路由

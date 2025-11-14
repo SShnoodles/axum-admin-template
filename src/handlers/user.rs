@@ -11,6 +11,7 @@ use crate::dtos::user::{CreateUserRequest, UpdateUserRequest, UserResponse, Chan
 use crate::entities::{user, User};
 use crate::error::AppError;
 use crate::utils;
+use uuid::Uuid;
 
 // 创建用户
 pub async fn create_user(
@@ -29,6 +30,7 @@ pub async fn create_user(
     let now = chrono::Utc::now().naive_utc();
 
     let user = user::ActiveModel {
+        id: Set(Uuid::now_v7().to_string()),
         username: Set(payload.username),
         real_name: Set(payload.real_name),
         password: Set(hash_password),
@@ -90,12 +92,12 @@ pub async fn get_users(
 // 根据 ID 获取用户
 pub async fn get_user(
     State(db): State<DatabaseConnection>,
-    Path(id): Path<i32>,
+    Path(id): Path<String>,
 ) -> Result<Json<ApiResponse<UserResponse>>, AppError> {
-    let user = User::find_by_id(id)
+    let user = User::find_by_id(&id)
         .one(&db)
         .await?
-        .ok_or_else(|| AppError::NotFound(format!("User with id {} not found", id)))?;
+        .ok_or_else(|| AppError::NotFound(format!("User with id {} not found", &id)))?;
 
     Ok(Json(ApiResponse::success(UserResponse {
         id: user.id,
@@ -109,13 +111,13 @@ pub async fn get_user(
 // 更新用户
 pub async fn update_user(
     State(db): State<DatabaseConnection>,
-    Path(id): Path<i32>,
+    Path(id): Path<String>,
     Json(payload): Json<UpdateUserRequest>,
 ) -> Result<Json<ApiResponse<UserResponse>>, AppError> {
-    let user = User::find_by_id(id)
+    let user = User::find_by_id(&id)
         .one(&db)
         .await?
-        .ok_or_else(|| AppError::NotFound(format!("User with id {} not found", id)))?;
+        .ok_or_else(|| AppError::NotFound(format!("User with id {} not found", &id)))?;
 
     let mut user: user::ActiveModel = user.into();
 
@@ -141,31 +143,31 @@ pub async fn update_user(
 // 删除用户
 pub async fn delete_user(
     State(db): State<DatabaseConnection>,
-    Path(id): Path<i32>,
+    Path(id): Path<String>,
 ) -> Result<Json<ApiResponse<String>>, AppError> {
-    let result = User::delete_by_id(id).exec(&db).await?;
+    let result = User::delete_by_id(&id).exec(&db).await?;
 
     if result.rows_affected == 0 {
-        return Err(AppError::NotFound(format!("User with id {} not found", id)));
+        return Err(AppError::NotFound(format!("User with id {} not found", &id)));
     }
 
     Ok(Json(ApiResponse::success(format!(
         "User with id {} deleted successfully",
-        id
+        &id
     ))))
 }
 
 // 修改密码
 pub async fn change_password(
     State(db): State<DatabaseConnection>,
-    Path(id): Path<i32>,
+    Path(id): Path<String>,
     Json(payload): Json<ChangePasswordRequest>,
 ) -> Result<Json<ApiResponse<String>>, AppError> {
     // 查找用户
-    let user = User::find_by_id(id)
+    let user = User::find_by_id(&id)
         .one(&db)
         .await?
-        .ok_or_else(|| AppError::NotFound(format!("User with id {} not found", id)))?;
+        .ok_or_else(|| AppError::NotFound(format!("User with id {} not found", &id)))?;
 
     // 验证旧密码
     let is_valid = utils::verify_password(&payload.old_password, &user.password)

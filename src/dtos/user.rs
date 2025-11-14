@@ -19,7 +19,7 @@ pub struct UpdateUserRequest {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UserResponse {
-    pub id: i32,
+    pub id: String,
     pub username: String,
     pub real_name: String,
     pub created_at: String,

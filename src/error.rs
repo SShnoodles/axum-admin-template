@@ -11,6 +11,7 @@ pub enum AppError {
     NotFound(String),
     BadRequest(String),
     InternalError(String),
+    Unauthorized(String),
 }
 
 impl From<sea_orm::DbErr> for AppError {
@@ -31,7 +32,8 @@ impl IntoResponse for AppError {
             AppError::InternalError(msg) => {
                 tracing::error!("Internal error: {}", msg);
                 (StatusCode::INTERNAL_SERVER_ERROR, "Internal server error".to_string())
-            }
+            },
+            AppError::Unauthorized(msg) => (StatusCode::UNAUTHORIZED, msg),
         };
 
         let body = Json(json!({

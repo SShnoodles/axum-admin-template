@@ -6,9 +6,12 @@ min_connections = 1
 log_queries = true
 
 [server]
-host = "0.0.0.0"  # Docker 容器内需要监听所有接口
+host = "0.0.0.0"
 port = 3000
 
 [logging]
 level = "debug"
-format = "pretty"  # json or pretty
+
+[jwt]
+secret_key = "019a817b3e9f7784a0461e9f5efc8de5"
+expiration_minutes = 120
