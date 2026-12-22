@@ -5,6 +5,7 @@ mod error;
 mod handlers;
 mod routes;
 mod utils;
+mod web;
 
 use std::time::Duration;
 

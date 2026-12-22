@@ -1,3 +1,17 @@
+# Frontend build stage
+FROM node:24-slim AS web-builder
+
+WORKDIR /web
+
+RUN npm install -g pnpm@11
+
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+
+COPY web/ ./
+RUN pnpm build
+
+# Build stage
 FROM rust:1.100-slim-bookworm AS builder
 
 WORKDIR /app
@@ -9,6 +23,7 @@ RUN mkdir src && \
     cargo build --release && \
     rm -rf src
 
+COPY web/dist ./web/dist
 COPY src ./src
 
 RUN cargo build --release
@@ -32,6 +47,6 @@ COPY config.production.toml /app/config.production.toml
 
 ENV APP_ENV=production
 
-EXPOSE 8080
+EXPOSE 3000
 
 CMD ["/app/axum-admin-template"]

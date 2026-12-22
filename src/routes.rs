@@ -5,7 +5,7 @@ use axum::{
 use sea_orm::DatabaseConnection;
 use tower_http::trace::TraceLayer;
 
-use crate::handlers;
+use crate::{handlers, web};
 
 pub fn create_routes(db: DatabaseConnection) -> Router {
     // User routes
@@ -41,6 +41,7 @@ pub fn create_routes(db: DatabaseConnection) -> Router {
     Router::new()
         .nest("/api", api_routes)
         .route("/health", get(health_check))
+        .fallback(web::serve_embedded)
         .layer(TraceLayer::new_for_http())
 }
 
