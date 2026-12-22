@@ -1,5 +1,4 @@
-# 构建阶段
-FROM rust:1.75 AS builder
+FROM rust:1.100-slim-bookworm AS builder
 
 WORKDIR /app
 
@@ -14,7 +13,7 @@ COPY src ./src
 
 RUN cargo build --release
 
-# =======================
+# Runtime stage
 FROM debian:bookworm-slim
 
 WORKDIR /app

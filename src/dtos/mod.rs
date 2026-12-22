@@ -1,3 +1,4 @@
-pub mod base;
-pub mod user;
 pub mod auth;
+pub mod base;
+pub mod role;
+pub mod user;

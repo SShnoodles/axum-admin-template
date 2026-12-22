@@ -12,6 +12,7 @@ pub fn generate_token(id: &str, secret: &str, expiration: usize) -> String {
         sub: id.to_string(),
         exp: expiration,
     };
-    let token = encode(&Header::default(), &claims, &EncodingKey::from_secret(secret.as_ref())).unwrap();
+    let encoding_key = EncodingKey::from_secret(secret.as_ref()).expect("JWT secret must not be empty");
+    let token = encode(&Header::default(), &claims, &encoding_key).unwrap();
     return token.to_string();
 }

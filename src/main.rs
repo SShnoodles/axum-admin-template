@@ -9,30 +9,29 @@ mod utils;
 use std::time::Duration;
 
 use sea_orm::{ConnectOptions, Database, DatabaseConnection};
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::config::Config;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    // 加载配置（需要先加载以获取日志配置）
+    // Load configuration first to access logging settings
     config::init_config();
     let conf = config::GLOBAL_CONFIG.read().unwrap();
-    // 初始化日志（根据配置）
+    // Initialize logging from configuration
     tracing_subscriber::fmt()
         .with_env_filter(&conf.logging.level)
         .init();
 
     tracing::info!("Starting application...");
 
-    // 连接数据库
+    // Connect to the database
     let db: DatabaseConnection = connect_database(&conf).await?;
     tracing::info!("Database connection established");
 
-    // 创建路由
+    // Build routes
     let app: axum::Router = routes::create_routes(db);
 
-    // 启动服务器
+    // Start the server
     let addr = format!("{}:{}", conf.server.host, conf.server.port);
     tracing::info!("Server listening on {}", addr);
 
@@ -56,7 +55,7 @@ async fn connect_database(conf: &Config) -> anyhow::Result<DatabaseConnection> {
     
     tracing::info!("Running database connection check...");
     
-    // 测试连接
+    // Verify connectivity
     db.ping().await?;
     
     Ok(db)

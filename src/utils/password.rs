@@ -1,11 +1,11 @@
 use bcrypt::{hash, verify, DEFAULT_COST};
 
-/// 对密码进行哈希加密
+/// Hashes a password using bcrypt.
 pub fn hash_password(password: &str) -> Result<String, bcrypt::BcryptError> {
     hash(password, DEFAULT_COST)
 }
 
-/// 验证密码是否匹配
+/// Verifies a password against a bcrypt hash.
 pub fn verify_password(password: &str, hash: &str) -> Result<bool, bcrypt::BcryptError> {
     verify(password, hash)
 }
@@ -19,10 +19,10 @@ mod tests {
         let password = "123456";
         let hashed = hash_password(password).unwrap();
         println!("{}", hashed);
-        // 验证正确的密码
+        // Verify the correct password
         assert!(verify_password(password, &hashed).unwrap());
-        
-        // 验证错误的密码
+
+        // Verify an incorrect password
         assert!(!verify_password("wrong_password", &hashed).unwrap());
     }
 
@@ -31,11 +31,11 @@ mod tests {
         let password = "123456";
         let hash1 = hash_password(password).unwrap();
         let hash2 = hash_password(password).unwrap();
-        
-        // 每次加密结果应该不同（因为有盐）
+
+        // Hashes should differ due to salting
         assert_ne!(hash1, hash2);
-        
-        // 但都应该能验证通过
+
+        // Both hashes should verify successfully
         assert!(verify_password(password, &hash1).unwrap());
         assert!(verify_password(password, &hash2).unwrap());
     }

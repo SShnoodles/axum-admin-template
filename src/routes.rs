@@ -8,27 +8,36 @@ use tower_http::trace::TraceLayer;
 use crate::handlers;
 
 pub fn create_routes(db: DatabaseConnection) -> Router {
-    // 用户路由
+    // User routes
     let user_routes = Router::new()
         .route("/", post(handlers::create_user))
         .route("/", get(handlers::get_users))
-        .route("/:id", get(handlers::get_user))
-        .route("/:id", put(handlers::update_user))
-        .route("/:id", delete(handlers::delete_user))
-        .route("/:id/change-password", post(handlers::change_password));
+        .route("/{id}", get(handlers::get_user))
+        .route("/{id}", put(handlers::update_user))
+        .route("/{id}", delete(handlers::delete_user))
+        .route("/{id}/change-password", post(handlers::change_password));
 
-    // 登录
+    // Role routes
+    let role_routes = Router::new()
+        .route("/", post(handlers::create_role))
+        .route("/", get(handlers::get_roles))
+        .route("/{id}", get(handlers::get_role))
+        .route("/{id}", put(handlers::update_role))
+        .route("/{id}", delete(handlers::delete_role));
+
+    // Auth routes
     let login_route = Router::new()
         .route("/login", post(handlers::login))
         .route("/logout", post(handlers::logout));
 
-    // API 路由
+    // API routes
     let api_routes = Router::new()
         .nest("/users", user_routes)
+        .nest("/roles", role_routes)
         .nest("/auth", login_route)
         .with_state(db);
 
-    // 主路由
+    // Root router
     Router::new()
         .nest("/api", api_routes)
         .route("/health", get(health_check))

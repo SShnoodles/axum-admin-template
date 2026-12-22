@@ -60,7 +60,7 @@ fn default_log_format() -> String {
     "pretty".to_string()
 }
 
-// 全局配置对象
+// Global configuration instance
 pub static GLOBAL_CONFIG: Lazy<RwLock<Config>> = Lazy::new(|| {
     RwLock::new(Config {
         database: DatabaseConfig { url: String::new(), max_connections: 0, min_connections: 0, log_queries: false },
@@ -70,7 +70,7 @@ pub static GLOBAL_CONFIG: Lazy<RwLock<Config>> = Lazy::new(|| {
     })
 });
 
-/// 初始化配置
+/// Initializes the global configuration
 pub fn init_config() {
     let env = get_environment();
     let config_file = get_config_file(&env);
@@ -83,12 +83,12 @@ pub fn init_config() {
     *gloabl = config;
 }
 
-/// 获取当前环境（development 或 production）
+/// Returns the current environment (development or production)
 fn get_environment() -> String {
         std::env::var("APP_ENV").unwrap_or_else(|_| "development".to_string())
     }
 
-/// 根据环境获取配置文件路径
+/// Returns the config file path for the given environment
 fn get_config_file(env: &str) -> String {
     match env {
         "production" | "prod" => "config.production.toml".to_string(),

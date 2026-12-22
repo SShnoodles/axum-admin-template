@@ -1,19 +1,20 @@
-# Axum + SeaORM + PostgreSQL 用户 CRUD 示例
+# Axum + SeaORM + PostgreSQL User CRUD Example
 
-完整的 Rust Web 应用示例，使用 Axum、SeaORM 和 PostgreSQL，支持 Docker 部署。
+[中文文档](README.zh-CN.md)
 
-## 配置说明
+A complete Rust web application example using Axum, SeaORM, and PostgreSQL, with Docker support.
 
-使用 TOML 配置文件，根据 `APP_ENV` 环境变量自动加载：
+## Configuration
 
-- `APP_ENV=development` (默认) → `config.toml`
+Uses TOML configuration files, automatically loaded based on the `APP_ENV` environment variable:
+
+- `APP_ENV=development` (default) → `config.toml`
 - `APP_ENV=production` → `config.production.toml`
 
-## 功能模块
+## Features
 
-- [x] 用户
-- [ ] 角色
-- [ ] 菜单
-- [ ] 日志
-- [ ] 文档
- 
+- [x] Users
+- [x] Roles
+- [ ] Menus
+- [ ] Logs
+- [ ] Documentation

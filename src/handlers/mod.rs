@@ -1,5 +1,6 @@
-pub mod user;
 pub mod auth;
-pub use user::*;
+pub mod role;
+pub mod user;
 pub use auth::*;
-
+pub use role::*;
+pub use user::*;

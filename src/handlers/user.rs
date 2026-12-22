@@ -3,31 +3,47 @@ use axum::{
     Json,
 };
 use sea_orm::{
-    ActiveModelTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryOrder, QuerySelect, Set
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter,
+    QueryOrder, QuerySelect, Set,
 };
 
 use crate::dtos::base::{ApiResponse, PaginatedResponse, PaginationParams};
-use crate::dtos::user::{CreateUserRequest, UpdateUserRequest, UserResponse, ChangePasswordRequest};
+use crate::dtos::user::{
+    ChangePasswordRequest, CreateUserRequest, UpdateUserRequest, UserResponse,
+};
 use crate::entities::{user, User};
 use crate::error::AppError;
 use crate::utils;
 use uuid::Uuid;
 
-// 创建用户
+// Create a user
 pub async fn create_user(
     State(db): State<DatabaseConnection>,
     Json(payload): Json<CreateUserRequest>,
 ) -> Result<Json<ApiResponse<UserResponse>>, AppError> {
-    // 验证密码强度
+    // Validate password strength
     if payload.password.len() < 6 {
         return Err(AppError::BadRequest(
             "Password must be at least 6 characters long".to_string(),
         ));
     }
-    // 加密密码
-    let hash_password = utils::hash_password(&payload.password).map_err(|e| AppError::InternalError(format!("Failed to hash password: {}", e)))?;
+    // Hash the password
+    let hash_password = utils::hash_password(&payload.password)
+        .map_err(|e| AppError::InternalError(format!("Failed to hash password: {}", e)))?;
 
     let now = chrono::Utc::now().naive_utc();
+
+    let existing_user = User::find()
+        .filter(user::Column::Username.eq(&payload.username))
+        .one(&db)
+        .await?;
+
+    if existing_user.is_some() {
+        return Err(AppError::BadRequest(format!(
+            "Username {} already exists",
+            payload.username
+        )));
+    }
 
     let user = user::ActiveModel {
         id: Set(Uuid::now_v7().to_string()),
@@ -50,19 +66,17 @@ pub async fn create_user(
     })))
 }
 
-// 获取所有用户（分页）
+// Get users with pagination
 pub async fn get_users(
     State(db): State<DatabaseConnection>,
     Query(params): Query<PaginationParams>,
 ) -> Result<Json<ApiResponse<PaginatedResponse<UserResponse>>>, AppError> {
-    // 验证分页参数
-    params
-        .validate()
-        .map_err(|e| AppError::BadRequest(e))?;
-    // 获取总数
+    // Validate pagination parameters
+    params.validate().map_err(|e| AppError::BadRequest(e))?;
+    // Count total items
     let total_items = User::find().count(&db).await?;
 
-    // 分页查询
+    // Query paginated results
     let users = User::find()
         .order_by_desc(user::Column::Id)
         .offset(params.offset())
@@ -89,7 +103,7 @@ pub async fn get_users(
     Ok(Json(ApiResponse::success(response)))
 }
 
-// 根据 ID 获取用户
+// Get a user by ID
 pub async fn get_user(
     State(db): State<DatabaseConnection>,
     Path(id): Path<String>,
@@ -108,7 +122,7 @@ pub async fn get_user(
     })))
 }
 
-// 更新用户
+// Update a user
 pub async fn update_user(
     State(db): State<DatabaseConnection>,
     Path(id): Path<String>,
@@ -140,7 +154,7 @@ pub async fn update_user(
     })))
 }
 
-// 删除用户
+// Delete a user
 pub async fn delete_user(
     State(db): State<DatabaseConnection>,
     Path(id): Path<String>,
@@ -148,7 +162,10 @@ pub async fn delete_user(
     let result = User::delete_by_id(&id).exec(&db).await?;
 
     if result.rows_affected == 0 {
-        return Err(AppError::NotFound(format!("User with id {} not found", &id)));
+        return Err(AppError::NotFound(format!(
+            "User with id {} not found",
+            &id
+        )));
     }
 
     Ok(Json(ApiResponse::success(format!(
@@ -157,45 +174,47 @@ pub async fn delete_user(
     ))))
 }
 
-// 修改密码
+// Change a user's password
 pub async fn change_password(
     State(db): State<DatabaseConnection>,
     Path(id): Path<String>,
     Json(payload): Json<ChangePasswordRequest>,
 ) -> Result<Json<ApiResponse<String>>, AppError> {
-    // 查找用户
+    // Find the user
     let user = User::find_by_id(&id)
         .one(&db)
         .await?
         .ok_or_else(|| AppError::NotFound(format!("User with id {} not found", &id)))?;
 
-    // 验证旧密码
+    // Verify the current password
     let is_valid = utils::verify_password(&payload.old_password, &user.password)
         .map_err(|e| AppError::InternalError(format!("Failed to verify password: {}", e)))?;
 
     if !is_valid {
-        return Err(AppError::BadRequest("Old password is incorrect".to_string()));
+        return Err(AppError::BadRequest(
+            "Old password is incorrect".to_string(),
+        ));
     }
 
-    // 验证新密码强度
+    // Validate new password strength
     if payload.new_password.len() < 6 {
         return Err(AppError::BadRequest(
             "New password must be at least 6 characters long".to_string(),
         ));
     }
 
-    // 检查新密码不能与旧密码相同
+    // Ensure the new password differs from the old password
     if payload.old_password == payload.new_password {
         return Err(AppError::BadRequest(
             "New password must be different from old password".to_string(),
         ));
     }
 
-    // 加密新密码
+    // Hash the new password
     let new_password_hash = utils::hash_password(&payload.new_password)
         .map_err(|e| AppError::InternalError(format!("Failed to hash password: {}", e)))?;
 
-    // 更新密码
+    // Update the password
     let mut user: user::ActiveModel = user.into();
     user.password = Set(new_password_hash);
     user.updated_at = Set(chrono::Utc::now().naive_utc());
